@@ -89,3 +89,37 @@ def setor_sampah(payload: schemas.TransaksiCreate, db: Session = Depends(get_db)
             "total_akumulasi_berat_kg": nasabah.total_berat_sampah
         }
     }
+
+# --- TAMBAHKAN ENDPOINT INI DI BAGIAN PALING BAWAH FILE app/main.py ---
+
+@app.get("/api/v1/transaksi/nasabah/{no_reg}")
+def get_riwayat_nasabah(no_reg: str, db: Session = Depends(get_db)):
+    """
+    Mengambil semua riwayat transaksi setoran sampah milik satu nasabah tertentu.
+    """
+    # 1. Cari nasabah berdasarkan nomor registrasi
+    nasabah = db.query(models.Nasabah).filter(models.Nasabah.nomor_registrasi == no_reg).first()
+    if not nasabah:
+        raise HTTPException(status_code=404, detail="Nomor registrasi nasabah tidak ditemukan.")
+    
+    # 2. Ambil semua transaksi yang terhubung dengan id nasabah tersebut
+    daftar_transaksi = db.query(models.Transaksi).filter(models.Transaksi.nasabah_id == nasabah.id).all()
+    
+    return {
+        "nomor_registrasi": nasabah.nomor_registrasi,
+        "nama_nasabah": nasabah.nama,
+        "total_transaksi": len(daftar_transaksi),
+        "riwayat": daftar_transaksi
+    }
+
+
+@app.get("/api/v1/transaksi/semua")
+def get_semua_transaksi(db: Session = Depends(get_db)):
+    """
+    Mengambil seluruh riwayat transaksi yang ada di sistem (Fitur Admin).
+    """
+    semua_transaksi = db.query(models.Transaksi).all()
+    return {
+        "total_seluruh_transaksi": len(semua_transaksi),
+        "data": semua_transaksi
+    }
